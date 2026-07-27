@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gasing Battle — Arena Beyblade</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="loading">
+        <div class="card">
+          <h1>🌀 Gasing Battle</h1>
+          <p>Memuat stadium…</p>
+          <div class="bar"><div id="loading-bar"></div></div>
+          <p id="loading-text">0%</p>
+        </div>
+      </div>
+
+      <div id="start-screen" class="hidden">
+        <div class="card wide">
+          <h1>🌀 Gasing Battle</h1>
+          <p class="sub">Elemen · Skill unik · Buah pasif · Rintangan · Jatuh = kalah</p>
+
+          <h3 class="section-title">Pilih Gasing (elemen berbeda)</h3>
+          <div class="blade-row" id="blade-select">
+            <button type="button" class="blade selected" data-blade="0">
+              <span class="dot" style="background:#2196f3"></span>Pegasus
+              <small>💨 Udara</small>
+            </button>
+            <button type="button" class="blade" data-blade="1">
+              <span class="dot" style="background:#4caf50"></span>Leone
+              <small>🌿 Daun</small>
+            </button>
+            <button type="button" class="blade" data-blade="2">
+              <span class="dot" style="background:#ff5722"></span>Phoenix
+              <small>🔥 Api</small>
+            </button>
+            <button type="button" class="blade" data-blade="3">
+              <span class="dot" style="background:#9c27b0"></span>Libra
+              <small>💧 Air</small>
+            </button>
+            <button type="button" class="blade" data-blade="4">
+              <span class="dot" style="background:#795548"></span>Bull
+              <small>🪨 Tanah</small>
+            </button>
+            <button type="button" class="blade" data-blade="5">
+              <span class="dot" style="background:#00bcd4"></span>Storm
+              <small>⚡ Listrik</small>
+            </button>
+          </div>
+
+          <h3 class="section-title">Mode</h3>
+          <div class="mode-row">
+            <button class="btn primary" data-mode="1v1">1 vs 1</button>
+            <button class="btn" data-mode="free">Free-for-all (4)</button>
+            <button class="btn" data-mode="horde">Horde (6)</button>
+          </div>
+
+          <div class="help">
+            <h3>Kontrol</h3>
+            <ul>
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Gerak</li>
+              <li><kbd>Spasi</kbd> / <kbd>Klik</kbd> Spin Slash</li>
+              <li><kbd>Shift</kbd> Dash · <kbd>C</kbd> / <kbd>V</kbd> Skill elemen</li>
+              <li><kbd>Q</kbd><kbd>E</kbd><kbd>F</kbd> Ultimate</li>
+              <li>Ambil <strong>buah/item</strong> di arena (buff pasif)</li>
+              <li>Ada <strong>tembok</strong> penahan — gerak biasa memantul</li>
+              <li>Serangan/knock <strong>keras</strong> bisa mental keluar tembok = kalah</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud" class="hidden">
+        <div class="hud-side left">
+          <div class="pilot-card you">
+            <div class="name" id="player-name">Pegasus</div>
+            <div class="label-sm" id="element-label">Udara · attack</div>
+            <div class="label-sm skill-line" id="skill-label">Gale Dash</div>
+            <div class="label-sm">SPIN</div>
+            <div class="hp-wrap">
+              <div class="hp-fill" id="player-hp"></div>
+              <span class="hp-text" id="player-hp-text">200</span>
+            </div>
+            <div class="label-sm">DASH CD</div>
+            <div class="boost-wrap"><div class="boost-fill" id="boost-fill"></div></div>
+            <div class="label-sm">ULTIMATE</div>
+            <div class="ulti-wrap"><div class="ulti-fill" id="ulti-fill"></div></div>
+            <div class="label-sm">BUFF / BUAH</div>
+            <div id="buff-list" class="buff-list"></div>
+            <div class="meta">
+              <span id="player-kills">KO: 0</span>
+              <span>C=Skill</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="round-banner" class="hidden"></div>
+        </div>
+
+        <div class="hud-side right">
+          <div id="enemy-list"></div>
+        </div>
+
+        <div id="toast" class="hidden"></div>
+        <div id="hint">WASD · Spasi slash · Shift dash · C skill · Q ulti · Ambil buah · Mental keluar tembok = kalah</div>
+      </div>
+
+      <div id="end-screen" class="hidden">
+        <div class="card">
+          <h1 id="end-title">Menang!</h1>
+          <p id="end-sub"></p>
+          <button id="btn-restart" class="btn primary">Main Lagi</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
