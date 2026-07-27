@@ -17,12 +17,27 @@ Varian: Pegasus, Leone, Phoenix, Libra, Bull, Storm.
 
 Dipakai sebagai dekorasi tepi stadium.
 
+## Summon ultimate (makhluk mitologi)
+
+Model di `models/summons/` dari **Poly Pizza** (banyak dari **Quaternius**, lisensi **CC0**):
+
+| File | Dipakai untuk | Sumber |
+|------|----------------|--------|
+| `eagle.glb` / `hawk.glb` | Pegasus — Garuda Angin | Poly Pizza |
+| `wolf.glb` | Leone — Serigala Daun | Poly Pizza |
+| `dragon_rigged.glb` / `dragon.glb` | Phoenix / Storm — Naga | Quaternius via Poly Pizza (CC0) |
+| `fish.glb` / `cobra.glb` | Libra — Leviathan Air | Poly Pizza |
+| `bull.glb` / `turtle.glb` | Bull — Minotaur Bumi | Poly Pizza |
+
+Dragon CC0: https://poly.pizza/m/VBvzjFIYws (Quaternius)
+
 ## Atribusi
 
 > Procedural gasing meshes: original for this project (CC0).  
-> Optional props from Poly Pizza / community, Creative Commons Attribution.
+> Optional props & summons from Poly Pizza / Quaternius (CC0 or CC-BY per model).
 
 ## Inspirasi gameplay
 
 - **Beyblade** (gasing modern berlaga di stadium)
 - **Gasing / gangsing** tradisional Indonesia & Asia Tenggara
+- Fighting game VS HUD (Street Fighter-style bars)

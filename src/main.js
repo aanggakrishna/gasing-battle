@@ -6,6 +6,7 @@ import { updateAI } from './ai.js';
 import { loadExternalGasing } from './gasingMesh.js';
 import { Arena } from './arena.js';
 import { ItemSystem } from './itemSystem.js';
+import { SummonUltimateSystem, SUMMON_MAP } from './summonUltimate.js';
 
 // ——— DOM ———
 const canvas = document.getElementById('game-canvas');
@@ -30,6 +31,10 @@ const playerNameEl = document.getElementById('player-name');
 const buffListEl = document.getElementById('buff-list');
 const elementLabelEl = document.getElementById('element-label');
 const skillLabelEl = document.getElementById('skill-label');
+const enemyNameEl = document.getElementById('enemy-name');
+const enemyElementEl = document.getElementById('enemy-element');
+const enemyHpMain = document.getElementById('enemy-hp-main');
+const enemyHpText = document.getElementById('enemy-hp-text');
 
 const MODES = {
   '1v1': { enemies: 1 },
@@ -92,6 +97,7 @@ let attacks = null;
 let hurtFlash = null;
 let arena = null;
 let items = null;
+let summons = null;
 let mode = '1v1';
 let externalModels = {};
 const clock = new THREE.Clock();
@@ -173,7 +179,12 @@ async function boot() {
     effects = new Effects(scene);
     attacks = new AttackSystem(scene);
     items = new ItemSystem(scene, arena);
+    summons = new SummonUltimateSystem(scene);
     hurtFlash = createHurtFlash();
+
+    loadingText.textContent = 'Memuat makhluk ultimate…';
+    loadingBar.style.width = '75%';
+    await summons.preload().catch(() => null);
 
     placeDecor();
     loadingBar.style.width = '100%';
@@ -208,6 +219,7 @@ function startMatch() {
   gasings = [];
   attacks?.clear();
   items?.clear();
+  summons?.clear();
   effects?.dispose();
   effects = new Effects(scene);
   gameOver = false;
@@ -235,8 +247,11 @@ function startMatch() {
   player.updateSpinBar();
   gasings.push(player);
   playerNameEl.textContent = player.name;
-  if (elementLabelEl) elementLabelEl.textContent = `${player.preset.elementLabel} · ${player.preset.type}`;
-  if (skillLabelEl) skillLabelEl.textContent = `${player.preset.skillName}: ${player.preset.skillDesc}`;
+  if (elementLabelEl) elementLabelEl.textContent = player.preset.elementLabel;
+  const summonName = SUMMON_MAP[player.preset.id]?.name || 'Ultimate';
+  if (skillLabelEl) {
+    skillLabelEl.textContent = `${player.preset.skillName} (C) · Ultimate: ${summonName} (Q/E/F)`;
+  }
 
   for (let i = 0; i < n; i++) {
     const preset = GASING_PRESETS[(pIdx + 1 + i) % GASING_PRESETS.length];
@@ -286,30 +301,52 @@ function restartMatch() {
 }
 
 function buildEnemyHud() {
+  if (!enemyList) return;
   enemyList.innerHTML = '';
   for (const g of gasings) {
     if (g.isPlayer) continue;
-    const card = document.createElement('div');
-    card.className = 'pilot-card enemy';
-    card.id = `enemy-hud-${g.id}`;
-    card.innerHTML = `
-      <div class="name">${g.name} <small>${g.preset.elementLabel}</small></div>
-      <div class="hp-wrap">
-        <div class="hp-fill" id="enemy-hp-${g.id}" style="width:100%"></div>
-        <span class="hp-text" id="enemy-hp-text-${g.id}">${Math.ceil(g.spin)}</span>
-      </div>
-    `;
-    enemyList.appendChild(card);
+    const pip = document.createElement('span');
+    pip.className = 'enemy-pip';
+    pip.id = `enemy-pip-${g.id}`;
+    pip.textContent = `${g.name}`;
+    enemyList.appendChild(pip);
   }
+}
+
+function primaryEnemy() {
+  // Fokus bar kanan: rival terdekat yang hidup, atau last alive
+  let best = null;
+  let bd = Infinity;
+  for (const g of gasings) {
+    if (g.isPlayer || !g.alive) continue;
+    if (!player) {
+      best = g;
+      break;
+    }
+    const d = g.pos.distanceToSquared(player.pos);
+    if (d < bd) {
+      bd = d;
+      best = g;
+    }
+  }
+  if (!best) {
+    // tampilkan yang baru rebah
+    for (const g of gasings) {
+      if (!g.isPlayer) best = g;
+    }
+  }
+  return best;
 }
 
 function updateHud() {
   if (!player) return;
   const pct = Math.max(0, (player.spin / player.maxSpin) * 100);
-  playerHp.style.width = `${pct}%`;
-  playerHp.classList.toggle('low', pct < 30);
-  playerHpText.textContent = `${Math.ceil(player.spin)}`;
-  playerKills.textContent = `KO: ${player.kills}`;
+  if (playerHp) {
+    playerHp.style.width = `${pct}%`;
+    playerHp.classList.toggle('low', pct < 30);
+  }
+  if (playerHpText) playerHpText.textContent = `${Math.ceil(player.spin)}`;
+  if (playerKills) playerKills.textContent = `${player.kills}`;
   if (boostFill) boostFill.style.width = `${Math.max(0, 1 - player.dashCooldown / 1.4) * 100}%`;
   if (ultiFill) {
     ultiFill.style.width = `${player.ulti * 100}%`;
@@ -318,29 +355,31 @@ function updateHud() {
 
   if (buffListEl) {
     buffListEl.innerHTML = player.buffs
-      .slice(0, 8)
-      .map(
-        (b) =>
-          `<span class="buff-chip" title="${b.name}">${b.icon} ${Math.ceil(b.t)}s</span>`
-      )
+      .slice(0, 6)
+      .map((b) => `<span class="buff-chip" title="${b.name}">${b.icon} ${Math.ceil(b.t)}s</span>`)
       .join('');
-    if (player.vanish) buffListEl.innerHTML += `<span class="buff-chip vanish">👻 Vanish</span>`;
-    if (player.barrier > 0)
-      buffListEl.innerHTML += `<span class="buff-chip">🛡️ ${Math.ceil(player.barrier)}</span>`;
+    if (player.vanish) buffListEl.innerHTML += `<span class="buff-chip vanish">👻</span>`;
+    if (player.barrier > 0) buffListEl.innerHTML += `<span class="buff-chip">🛡️${Math.ceil(player.barrier)}</span>`;
+  }
+
+  const foe = primaryEnemy();
+  if (foe) {
+    if (enemyNameEl) enemyNameEl.textContent = foe.name;
+    if (enemyElementEl) enemyElementEl.textContent = foe.preset.elementLabel;
+    const ep = Math.max(0, (foe.spin / foe.maxSpin) * 100);
+    if (enemyHpMain) {
+      enemyHpMain.style.width = `${ep}%`;
+      enemyHpMain.classList.toggle('low', ep < 30 || !foe.alive);
+    }
+    if (enemyHpText) {
+      enemyHpText.textContent = !foe.alive ? (foe.fallen ? 'OUT' : 'KO') : `${Math.ceil(foe.spin)}`;
+    }
   }
 
   for (const g of gasings) {
     if (g.isPlayer) continue;
-    const fill = document.getElementById(`enemy-hp-${g.id}`);
-    const text = document.getElementById(`enemy-hp-text-${g.id}`);
-    const card = document.getElementById(`enemy-hud-${g.id}`);
-    if (!fill) continue;
-    const p = Math.max(0, (g.spin / g.maxSpin) * 100);
-    fill.style.width = `${p}%`;
-    if (text) {
-      text.textContent = !g.alive ? (g.fallen ? 'OUT' : 'REBAH') : `${Math.ceil(g.spin)}`;
-    }
-    if (card) card.style.opacity = g.alive ? '1' : '0.4';
+    const pip = document.getElementById(`enemy-pip-${g.id}`);
+    if (pip) pip.classList.toggle('dead', !g.alive);
   }
 }
 
@@ -388,12 +427,16 @@ function doUlti() {
   if (!player?.alive || !matchLive) return;
   const u = player.tryUlti();
   if (u) {
+    // Ring shockwave + makhluk mitologi
     attacks.spawnUlti(u);
     effects.explode(player.pos.clone().setY(0.5), player.preset.primary);
-    effects.addShake(0.45);
-    showBanner('⚡ ULTIMATE!');
+    effects.addShake(0.5);
+    const sName = SUMMON_MAP[player.preset.id]?.name || 'Ultimate';
+    showBanner(`⚡ ${sName.toUpperCase()}!`);
+    showToast(`Ultimate: ${sName} muncul!`);
+    summons?.spawn(player, gasings, effects);
   } else if (player.ulti < 1) {
-    showToast(`Ulti: ${Math.round(player.ulti * 100)}%`);
+    showToast(`Ulti: ${Math.round(player.ulti * 100)}% — isi meter dulu`);
   }
 }
 
@@ -526,7 +569,9 @@ function updateGame(dt) {
       if (u) {
         attacks.spawnUlti(u);
         effects.explode(g.pos.clone().setY(0.5), g.preset.primary);
-        showToast(`${g.name} ULTIMATE!`);
+        const sn = SUMMON_MAP[g.preset.id]?.name || 'Ultimate';
+        showToast(`${g.name}: ${sn}!`);
+        summons?.spawn(g, gasings, effects);
       }
     }
     if (g.ultiActive) effects.ultiAura(g.pos.clone().setY(0.3), g.preset.primary);
@@ -565,9 +610,12 @@ function updateGame(dt) {
     if (g.isPlayer) showToast(`${item.icon} ${item.name}: ${item.desc}`);
   });
 
+  summons?.update(dt, gasings, effects);
+
   for (const g of gasings) {
     g.syncMesh();
-    if (g.worldBar) g.worldBar.group.lookAt(camera.position);
+    // Sembunyikan bar 3D di atas kepala — diganti VS HUD
+    if (g.worldBar) g.worldBar.group.visible = false;
   }
 
   updateHud();
