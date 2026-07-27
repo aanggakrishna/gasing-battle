@@ -87,6 +87,9 @@ let camPitch = 0.55;
 let gameStarted = false;
 let gameOver = false;
 let matchLive = false;
+let endPending = false;
+let endTimer = 0;
+let endResult = null;
 let countdownTimer = 0;
 let countdownPhase = 0;
 let toastTimer = 0;
@@ -182,13 +185,13 @@ async function boot() {
     summons = new SummonUltimateSystem(scene);
     hurtFlash = createHurtFlash();
 
-    loadingText.textContent = 'Memuat makhluk ultimate…';
+    loadingText.textContent = 'Loading ultimate summons…';
     loadingBar.style.width = '75%';
     await summons.preload().catch(() => null);
 
     placeDecor();
     loadingBar.style.width = '100%';
-    loadingText.textContent = 'Siap!';
+    loadingText.textContent = 'Ready!';
     loadingEl.classList.add('hidden');
     startScreen.classList.remove('hidden');
     clock.start();
@@ -224,6 +227,9 @@ function startMatch() {
   effects = new Effects(scene);
   gameOver = false;
   matchLive = false;
+  endPending = false;
+  endTimer = 0;
+  endResult = null;
   endScreen.classList.add('hidden');
   startScreen.classList.add('hidden');
   hud.classList.remove('hidden');
@@ -264,7 +270,7 @@ function startMatch() {
       x: s.x,
       z: s.z,
       heading: s.heading,
-      maxSpin: mode === 'horde' ? 160 : undefined,
+      maxSpin: mode === 'horde' ? 320 : undefined,
     });
     scene.add(enemy.buildMesh());
     enemy.updateSpinBar();
@@ -277,7 +283,7 @@ function startMatch() {
   camYaw = Math.atan2(player.pos.x, player.pos.z);
   buildEnemyHud();
   updateHud();
-  showToast(`${player.name} (${player.preset.elementLabel}) siap!`);
+  showToast(`${player.name} (${player.preset.elementLabel}) ready!`);
 
   countdownPhase = 3;
   countdownTimer = 1;
@@ -290,7 +296,7 @@ function showCountdown(n) {
     showBanner(String(n));
     roundBanner.classList.add('countdown');
   } else {
-    showBanner('MULAI!');
+    showBanner('GO!');
     roundBanner.classList.add('countdown', 'go');
     setTimeout(() => roundBanner.classList.remove('countdown', 'go'), 900);
   }
@@ -372,7 +378,7 @@ function updateHud() {
       enemyHpMain.classList.toggle('low', ep < 30 || !foe.alive);
     }
     if (enemyHpText) {
-      enemyHpText.textContent = !foe.alive ? (foe.fallen ? 'OUT' : 'KO') : `${Math.ceil(foe.spin)}`;
+      enemyHpText.textContent = !foe.alive ? (foe.fallen ? 'RING-OUT' : 'DOWN') : `${Math.ceil(foe.spin)}`;
     }
   }
 
@@ -424,19 +430,18 @@ function doSkill() {
 }
 
 function doUlti() {
-  if (!player?.alive || !matchLive) return;
+  if (!player?.alive || !matchLive || endPending) return;
   const u = player.tryUlti();
   if (u) {
-    // Ring shockwave + makhluk mitologi
     attacks.spawnUlti(u);
     effects.explode(player.pos.clone().setY(0.5), player.preset.primary);
     effects.addShake(0.5);
     const sName = SUMMON_MAP[player.preset.id]?.name || 'Ultimate';
     showBanner(`⚡ ${sName.toUpperCase()}!`);
-    showToast(`Ultimate: ${sName} muncul!`);
+    showToast(`Ultimate: ${sName} unleashed!`);
     summons?.spawn(player, gasings, effects);
   } else if (player.ulti < 1) {
-    showToast(`Ulti: ${Math.round(player.ulti * 100)}% — isi meter dulu`);
+    showToast(`Ultimate: ${Math.round(player.ulti * 100)}% — charge the meter first`);
   }
 }
 
@@ -448,11 +453,11 @@ function checkBounds(g, dt = 1 / 60) {
     g.fallOut();
     effects.sparks(g.pos.clone().setY(0.5), 0xff1744, 24);
     effects.addShake(0.45);
-    if (g.isPlayer) showToast('Melayang keluar arena — kalah!');
-    else showToast(`${g.name} terlempar keluar!`);
+    if (g.isPlayer) showToast('Ring-out! You left the arena!');
+    else showToast(`${g.name} was ringed out!`);
   } else if (result === 'vault' && !wasVault) {
-    if (g.isPlayer) showToast('Knockout! Melompati tembok…');
-    else showToast(`${g.name} melompati tembok!`);
+    if (g.isPlayer) showToast('Vaulted over the wall!');
+    else showToast(`${g.name} vaulted the wall!`);
   }
 }
 
@@ -472,6 +477,32 @@ function animate() {
 }
 
 function updateGame(dt) {
+  // Brief KO hold so defeated tops stay visible before result screen
+  if (endPending) {
+    endTimer -= dt;
+    for (const g of gasings) {
+      if (g.alive) g.spinAngle += g.spinVel * 0.45 * dt;
+      else if (g.spinRoot && !g.fallen) {
+        g.spinRoot.rotation.z = Math.sin(performance.now() * 0.008) * 0.18;
+      }
+      g.syncMesh();
+      if (g.worldBar) g.worldBar.group.visible = false;
+    }
+    summons?.update(dt, gasings, effects);
+    updateHud();
+    if (endTimer <= 0) {
+      endPending = false;
+      gameOver = true;
+      if (endResult) {
+        endTitle.textContent = endResult.title;
+        endSub.textContent = endResult.sub;
+      }
+      endScreen.classList.remove('hidden');
+      document.exitPointerLock?.();
+    }
+    return;
+  }
+
   if (!matchLive) {
     countdownTimer -= dt;
     if (countdownTimer <= 0) {
@@ -482,13 +513,13 @@ function updateGame(dt) {
       } else if (countdownPhase === 0) {
         showCountdown(0);
         matchLive = true;
-        showToast('LET IT RIP! Ambil buah di arena!');
+        showToast('LET IT RIP! Grab fruits in the arena!');
       }
     }
     for (const g of gasings) {
       if (g.alive) g.spinAngle += g.spinVel * 0.85 * dt;
       g.syncMesh();
-      if (g.worldBar) g.worldBar.group.lookAt(camera.position);
+      if (g.worldBar) g.worldBar.group.visible = false;
     }
     updateHud();
     return;
@@ -623,23 +654,43 @@ function updateGame(dt) {
 }
 
 function checkWinLose() {
-  if (gameOver || !player) return;
+  if (gameOver || endPending || !player) return;
   const enemiesAlive = gasings.filter((g) => !g.isPlayer && g.alive).length;
+
   if (!player.alive) {
-    gameOver = true;
-    endTitle.textContent = player.fallen ? '💀 Keluar Arena!' : '💫 Gasing Rebah!';
-    endSub.textContent = `KO: ${player.kills}. Tekan R untuk rematch.`;
-    endScreen.classList.remove('hidden');
-    document.exitPointerLock?.();
+    endPending = true;
+    endTimer = 2.8;
+    matchLive = false;
+    endResult = {
+      title: player.fallen ? '💀 Ring-Out!' : '💫 Top Down!',
+      sub: `KOs: ${player.kills}. Press R or Play Again for a rematch.`,
+    };
+    showBanner(player.fallen ? 'RING-OUT' : 'DEFEAT', 2500);
+    showToast(player.fallen ? 'You were thrown out of the arena…' : 'Your top stopped spinning…');
+    // freeze everyone
+    for (const g of gasings) {
+      g._vx = 0;
+      g._vz = 0;
+      g.knockVel.set(0, 0, 0);
+    }
     return;
   }
+
   if (enemiesAlive === 0) {
-    gameOver = true;
-    endTitle.textContent = '🏆 Juara Arena!';
-    endSub.textContent = `${player.name} menang! Spin: ${Math.ceil(player.spin)} · KO: ${player.kills}`;
-    endScreen.classList.remove('hidden');
-    document.exitPointerLock?.();
-    showBanner('VICTORY');
+    endPending = true;
+    endTimer = 2.8;
+    matchLive = false;
+    endResult = {
+      title: '🏆 Victory!',
+      sub: `${player.name} wins! Spin left: ${Math.ceil(player.spin)} · KOs: ${player.kills}`,
+    };
+    showBanner('VICTORY', 2500);
+    showToast('All rivals are down!');
+    for (const g of gasings) {
+      g._vx = 0;
+      g._vz = 0;
+      g.knockVel.set(0, 0, 0);
+    }
   }
 }
 

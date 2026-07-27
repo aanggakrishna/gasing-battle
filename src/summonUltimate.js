@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
  */
 export const SUMMON_MAP = {
   pegasus: {
-    name: 'Garuda Angin',
+    name: 'Wind Garuda',
     url: '/assets/models/summons/eagle.glb',
     fallback: '/assets/models/summons/hawk.glb',
     color: 0x80deea,
@@ -14,7 +14,7 @@ export const SUMMON_MAP = {
     flight: true,
   },
   leone: {
-    name: 'Serigala Daun',
+    name: 'Leaf Wolf',
     url: '/assets/models/summons/wolf.glb',
     fallback: null,
     color: 0x66bb6a,
@@ -22,7 +22,7 @@ export const SUMMON_MAP = {
     flight: false,
   },
   phoenix: {
-    name: 'Naga Api',
+    name: 'Fire Dragon',
     url: '/assets/models/summons/dragon_rigged.glb',
     fallback: '/assets/models/summons/dragon.glb',
     color: 0xff5722,
@@ -30,7 +30,7 @@ export const SUMMON_MAP = {
     flight: true,
   },
   libra: {
-    name: 'Leviathan Air',
+    name: 'Water Leviathan',
     url: '/assets/models/summons/fish.glb',
     fallback: '/assets/models/summons/cobra.glb',
     color: 0x2196f3,
@@ -38,7 +38,7 @@ export const SUMMON_MAP = {
     flight: false,
   },
   bull: {
-    name: 'Minotaur Bumi',
+    name: 'Earth Minotaur',
     url: '/assets/models/summons/bull.glb',
     fallback: '/assets/models/summons/turtle.glb',
     color: 0x8d6e63,
@@ -46,7 +46,7 @@ export const SUMMON_MAP = {
     flight: false,
   },
   storm: {
-    name: 'Naga Petir',
+    name: 'Thunder Dragon',
     url: '/assets/models/summons/dragon.glb',
     fallback: '/assets/models/summons/dragon_rigged.glb',
     color: 0xffeb3b,

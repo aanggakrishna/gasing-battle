@@ -17,7 +17,8 @@ export class Gasing {
     this.element = this.preset.element || 'wind';
 
     const t = this.preset.type;
-    this.maxSpin = opts.maxSpin ?? (t === 'stamina' ? 280 : t === 'defense' ? 240 : 200);
+    // Spin pool 4x original baseline (200/240/280 ×2 twice)
+    this.maxSpin = opts.maxSpin ?? (t === 'stamina' ? 560 : t === 'defense' ? 480 : 400);
     this.spin = this.maxSpin;
     this.alive = true;
     this.fallen = false; // keluar arena

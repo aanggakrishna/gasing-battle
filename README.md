@@ -1,42 +1,43 @@
 # 🌀 Gasing Battle
 
-Arena bertarung **gasing** (seperti Beyblade / gangsing) di browser.
+3D spinning-top arena fighter in the browser (Beyblade / gasing style).
 
-## Fitur
+## Features
 
-- 6 gasing berbeda (Attack / Defense / Stamina)
-- **Spin** = nyawa (habis = rebah / kalah)
-- **Spin Slash** — gelombang serangan
-- **Dash ram** — tabrak kencang
-- **ULTIMATE** — ring ledakan + aura (meter penuh)
-- Efek: percikan, clash flash, angka damage, screen shake, flash merah
-- AI musuh + mode 1v1 / FFA / Horde
-- Stadium neon + aset free spinner (Poly Pizza)
+- 6 tops with unique elements & skills
+- **Spin** = health (×4 original baseline)
+- Slash, dash, element skill, mythic **ultimate summons**
+- Arena fruits / items with buffs
+- Hard walls (bounce in); heavy hit can vault over for ring-out
+- VS-style health bars on top; text/toasts at bottom
+- Short KO pose before win/lose screen
 
-## Kontrol
+## Controls
 
-| Tombol | Aksi |
-|--------|------|
-| **WASD** | Gerak |
-| **Spasi / Klik** | Spin Slash |
+| Key | Action |
+|-----|--------|
+| **WASD** | Move |
+| **Space** / Click | Spin slash |
 | **Shift** | Dash |
-| **Q / E / F** | Ultimate |
-| **Mouse** | Kamera |
-| **R** | Rematch |
+| **C** / **V** | Element skill |
+| **Q** / **E** / **F** | Ultimate summon |
+| **R** | Rematch (after match) |
 
-## Menjalankan
+## Run
 
 ```bash
-cd traktor-battle
+cd gasing-battle
 npm install
 npm run dev
 ```
 
-Buka http://localhost:5174/
+Open http://localhost:5174/
 
-## Aset free
+## Assets
 
-- Gasing utama: **prosedural CC0** (kode)
-- Dekorasi: Spinner / Fidget Spinner dari **Poly Pizza** (CC-BY)
+- Procedural tops: original (CC0)
+- Summons & props: Poly Pizza / Quaternius (CC0 / CC-BY) — see `public/assets/CREDITS.md`
 
-Detail: `public/assets/CREDITS.md`
+## Stack
+
+Three.js + Vite

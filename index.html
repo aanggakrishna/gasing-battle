@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Gasing Battle — Arena Beyblade</title>
+    <title>Gasing Battle — Spinning Top Arena</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -13,7 +13,7 @@
       <div id="loading">
         <div class="card">
           <h1>🌀 Gasing Battle</h1>
-          <p>Memuat stadium & summon…</p>
+          <p>Loading stadium &amp; summons…</p>
           <div class="bar"><div id="loading-bar"></div></div>
           <p id="loading-text">0%</p>
         </div>
@@ -22,9 +22,9 @@
       <div id="start-screen" class="hidden">
         <div class="card wide">
           <h1>🌀 Gasing Battle</h1>
-          <p class="sub">Elemen · Skill · Buah · Ultimate makhluk mitologi · Ring-out</p>
+          <p class="sub">Elements · Skills · Fruits · Mythic ultimates · Ring-outs</p>
 
-          <h3 class="section-title">Pilih Gasing</h3>
+          <h3 class="section-title">Choose your top</h3>
           <div class="blade-row" id="blade-select">
             <button type="button" class="blade selected" data-blade="0">
               <span class="dot" style="background:#2196f3"></span>Pegasus
@@ -32,11 +32,11 @@
             </button>
             <button type="button" class="blade" data-blade="1">
               <span class="dot" style="background:#4caf50"></span>Leone
-              <small>🌿 Serigala</small>
+              <small>🌿 Wolf</small>
             </button>
             <button type="button" class="blade" data-blade="2">
               <span class="dot" style="background:#ff5722"></span>Phoenix
-              <small>🔥 Naga Api</small>
+              <small>🔥 Fire Dragon</small>
             </button>
             <button type="button" class="blade" data-blade="3">
               <span class="dot" style="background:#9c27b0"></span>Libra
@@ -48,7 +48,7 @@
             </button>
             <button type="button" class="blade" data-blade="5">
               <span class="dot" style="background:#00bcd4"></span>Storm
-              <small>⚡ Naga Petir</small>
+              <small>⚡ Thunder Dragon</small>
             </button>
           </div>
 
@@ -60,29 +60,28 @@
           </div>
 
           <div class="help">
-            <h3>Kontrol</h3>
+            <h3>Controls</h3>
             <ul>
-              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Gerak · <kbd>Spasi</kbd> Slash · <kbd>Shift</kbd> Dash</li>
-              <li><kbd>C</kbd> Skill elemen · <kbd>Q</kbd><kbd>E</kbd><kbd>F</kbd> <strong>Ultimate summon</strong></li>
-              <li>Ambil buah di arena · Serangan keras ke tembok = melompat keluar</li>
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move · <kbd>Space</kbd> Slash · <kbd>Shift</kbd> Dash</li>
+              <li><kbd>C</kbd> Element skill · <kbd>Q</kbd><kbd>E</kbd><kbd>F</kbd> <strong>Ultimate summon</strong></li>
+              <li>Pick up arena fruits · Hard hits near walls can vault you out</li>
             </ul>
           </div>
         </div>
       </div>
 
-      <!-- VS HUD: health bars di atas (seperti fighting game) -->
       <div id="hud" class="hidden">
         <div id="vs-bar">
           <div class="vs-fighter left">
             <div class="vs-name-row">
               <span class="vs-name" id="player-name">Pegasus</span>
-              <span class="vs-tag" id="element-label">Udara</span>
+              <span class="vs-tag" id="element-label">Wind</span>
             </div>
             <div class="vs-hp-track">
               <div class="vs-hp-fill player" id="player-hp"></div>
             </div>
             <div class="vs-sub">
-              <span id="player-hp-text">200</span>
+              <span id="player-hp-text">400</span>
               <div class="vs-ulti-track" title="Ultimate">
                 <div class="vs-ulti-fill" id="ulti-fill"></div>
               </div>
@@ -105,22 +104,20 @@
               <div class="vs-hp-fill enemy" id="enemy-hp-main"></div>
             </div>
             <div class="vs-sub enemy">
-              <span class="vs-ulti-label">KO</span>
+              <span class="vs-ulti-label">KOs</span>
               <span id="player-kills">0</span>
-              <span id="enemy-hp-text">200</span>
+              <span id="enemy-hp-text">400</span>
             </div>
             <div id="enemy-list" class="enemy-pips"></div>
           </div>
         </div>
 
-        <!-- Info skill / toast di bawah saja -->
         <div id="bottom-hud">
           <div id="skill-label" class="bottom-skill"></div>
           <div id="toast" class="hidden"></div>
-          <div id="hint">WASD gerak · Spasi slash · Shift dash · C skill · Q/E/F ultimate summon · Ambil buah</div>
+          <div id="hint">WASD move · Space slash · Shift dash · C skill · Q/E/F ultimate · Pick up fruits</div>
         </div>
 
-        <!-- hidden legacy hooks -->
         <div class="hidden">
           <div id="boost-fill"></div>
         </div>
@@ -128,9 +125,9 @@
 
       <div id="end-screen" class="hidden">
         <div class="card">
-          <h1 id="end-title">Menang!</h1>
+          <h1 id="end-title">Victory!</h1>
           <p id="end-sub"></p>
-          <button id="btn-restart" class="btn primary">Main Lagi</button>
+          <button id="btn-restart" class="btn primary">Play Again</button>
         </div>
       </div>
     </div>
