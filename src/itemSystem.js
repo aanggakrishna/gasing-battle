@@ -2,15 +2,20 @@ import * as THREE from 'three';
 import { rollRandomItem, ITEMS } from './items.js';
 
 /**
- * Spawn & pickup buah/item di arena
+ * Arena fruit / skill items — only 1–2 at a time.
+ * After pickup (or expire), wait a few seconds before the next spawn.
  */
 export class ItemSystem {
   constructor(scene, arena) {
     this.scene = scene;
     this.arena = arena;
     this.pickups = [];
-    this.spawnTimer = 2;
-    this.maxPickups = 10;
+    /** Max items on the field at once */
+    this.maxPickups = 2;
+    /** Seconds until next spawn attempt when below max */
+    this.spawnTimer = 1.5;
+    this.respawnMin = 4.5;
+    this.respawnMax = 7.5;
   }
 
   clear() {
@@ -25,11 +30,24 @@ export class ItemSystem {
     this.spawnTimer = 1.5;
   }
 
+  /** Random delay before another fruit can appear */
+  _scheduleRespawn() {
+    this.spawnTimer = this.respawnMin + Math.random() * (this.respawnMax - this.respawnMin);
+  }
+
   update(dt, gasings, effects, onPickup) {
-    this.spawnTimer -= dt;
-    if (this.spawnTimer <= 0 && this.pickups.length < this.maxPickups) {
-      this.spawnTimer = 2.2 + Math.random() * 2.5;
-      this.spawnOne();
+    // Only spawn if fewer than max, and only after timer
+    if (this.pickups.length < this.maxPickups) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this.spawnOne();
+        // If still room for a 2nd item, schedule another delay (don't dump both at once)
+        if (this.pickups.length < this.maxPickups) {
+          this._scheduleRespawn();
+        } else {
+          this.spawnTimer = 999; // pause until something is taken
+        }
+      }
     }
 
     for (let i = this.pickups.length - 1; i >= 0; i--) {
@@ -40,6 +58,7 @@ export class ItemSystem {
 
       if (p.life <= 0) {
         this._removeAt(i);
+        this._scheduleRespawn();
         continue;
       }
 
@@ -51,6 +70,7 @@ export class ItemSystem {
           onPickup?.(g, p.item);
           effects?.sparks?.(new THREE.Vector3(p.x, 0.8, p.z), p.item.color, 14);
           this._removeAt(i);
+          this._scheduleRespawn();
           break;
         }
       }
@@ -58,6 +78,7 @@ export class ItemSystem {
   }
 
   spawnOne(forcedId = null) {
+    if (this.pickups.length >= this.maxPickups) return;
     const item = forcedId ? ITEMS[forcedId] : rollRandomItem();
     if (!item) return;
     const pt = this.arena.randomPoint(0.7);
@@ -69,7 +90,8 @@ export class ItemSystem {
       x: pt.x,
       z: pt.z,
       mesh,
-      life: 18 + Math.random() * 8,
+      // Stay until picked (or long timeout so map stays clean)
+      life: 45 + Math.random() * 15,
       phase: Math.random() * 10,
     });
   }

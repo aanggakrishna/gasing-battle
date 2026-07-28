@@ -256,7 +256,7 @@ function startMatch() {
   if (elementLabelEl) elementLabelEl.textContent = player.preset.elementLabel;
   const summonName = SUMMON_MAP[player.preset.id]?.name || 'Ultimate';
   if (skillLabelEl) {
-    skillLabelEl.textContent = `${player.preset.skillName} (C) · Ultimate: ${summonName} (Q/E/F)`;
+    skillLabelEl.textContent = `${player.preset.skillName} (.) · Ulti: ${summonName} (/)`;
   }
 
   for (let i = 0; i < n; i++) {
@@ -277,8 +277,9 @@ function startMatch() {
     gasings.push(enemy);
   }
 
-  // Pre-spawn some fruits
-  for (let i = 0; i < 5; i++) items.spawnOne();
+  // Start with one fruit; second appears later (max 2 on field)
+  items.spawnOne();
+  items._scheduleRespawn();
 
   camYaw = Math.atan2(player.pos.x, player.pos.z);
   buildEnemyHud();
@@ -549,16 +550,13 @@ function updateGame(dt) {
       keys.delete('ShiftLeft');
       keys.delete('ShiftRight');
     }
-    if (keys.has('KeyC') || keys.has('KeyV')) {
+    if (keys.has('Period')) {
       doSkill();
-      keys.delete('KeyC');
-      keys.delete('KeyV');
+      keys.delete('Period');
     }
-    if (keys.has('KeyQ') || keys.has('KeyE') || keys.has('KeyF')) {
+    if (keys.has('Slash')) {
       doUlti();
-      keys.delete('KeyQ');
-      keys.delete('KeyE');
-      keys.delete('KeyF');
+      keys.delete('Slash');
     }
 
     if (player.dashing) effects.dashTrail(player.pos, player.preset.accent);

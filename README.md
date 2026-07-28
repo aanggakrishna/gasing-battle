@@ -19,8 +19,8 @@
 | **WASD** | Move |
 | **Space** / Click | Spin slash |
 | **Shift** | Dash |
-| **C** / **V** | Element skill |
-| **Q** / **E** / **F** | Ultimate summon |
+| **.** (period) | Skill |
+| **/** (slash) | Ulti (summon) |
 | **R** | Rematch (after match) |
 
 ## Run
