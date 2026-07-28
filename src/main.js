@@ -42,6 +42,32 @@ const MODES = {
   horde: { enemies: 5 },
 };
 
+// ——— Mobile / touch detection ———
+const forceMobileUI =
+  typeof location !== 'undefined' && /(?:\?|&)mobile(?:=1)?(?:&|$)/.test(location.search);
+const isTouchDevice =
+  forceMobileUI ||
+  (typeof matchMedia === 'function' &&
+    (matchMedia('(pointer: coarse)').matches ||
+      (matchMedia('(hover: none)').matches && matchMedia('(max-width: 1024px)').matches))) ||
+  ('ontouchstart' in window && Math.min(innerWidth, innerHeight) < 900);
+
+const mobileControls = document.getElementById('mobile-controls');
+const joyZone = document.getElementById('joy-zone');
+const joyBase = document.getElementById('joy-base');
+const joyStick = document.getElementById('joy-stick');
+const actionPad = document.getElementById('action-pad');
+
+/** Normalized stick input in screen space: x right, z down (maps to WASD plane before camera transform) */
+const touchMove = { x: 0, z: 0 };
+let joyPointerId = null;
+let joyOrigin = { x: 0, y: 0 };
+const JOY_RADIUS = 44;
+
+let camTouchId = null;
+let lastCamTouchX = 0;
+let lastCamTouchY = 0;
+
 // ——— Three ———
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -118,8 +144,9 @@ window.addEventListener('keyup', (e) => keys.delete(e.code));
 canvas.addEventListener('mousedown', (e) => {
   if (!gameStarted || gameOver || !matchLive) return;
   if (e.button === 0) {
-    if (!pointerLocked) canvas.requestPointerLock();
-    doSlash();
+    if (!isTouchDevice && !pointerLocked) canvas.requestPointerLock();
+    // On desktop click = slash; mobile uses action pad
+    if (!isTouchDevice) doSlash();
   }
 });
 
@@ -155,6 +182,176 @@ document.querySelectorAll('[data-blade]').forEach((btn) => {
   });
 });
 window._selectedBlade = 0;
+
+// ——— Mobile virtual controls ———
+function setMobileControlsVisible(visible) {
+  if (!mobileControls) return;
+  const show = visible && isTouchDevice;
+  mobileControls.classList.toggle('hidden', !show);
+  mobileControls.setAttribute('aria-hidden', show ? 'false' : 'true');
+  if (!show) resetJoystick();
+}
+
+function resetJoystick() {
+  touchMove.x = 0;
+  touchMove.z = 0;
+  joyPointerId = null;
+  joyBase?.classList.remove('active');
+  if (joyStick) joyStick.style.transform = 'translate(0px, 0px)';
+}
+
+function setJoystickFromPoint(clientX, clientY) {
+  let dx = clientX - joyOrigin.x;
+  let dy = clientY - joyOrigin.y;
+  const len = Math.hypot(dx, dy);
+  if (len > JOY_RADIUS) {
+    dx = (dx / len) * JOY_RADIUS;
+    dy = (dy / len) * JOY_RADIUS;
+  }
+  if (joyStick) joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+  // Screen: +x right, +y down → game WASD plane before cam transform: +x right, +z down/back
+  touchMove.x = dx / JOY_RADIUS;
+  touchMove.z = dy / JOY_RADIUS;
+}
+
+function bindJoystick() {
+  if (!joyZone || !joyBase) return;
+
+  const onDown = (e) => {
+    if (joyPointerId != null) return;
+    const t = e.changedTouches ? e.changedTouches[0] : e;
+    if (!t) return;
+    e.preventDefault();
+    joyPointerId = t.identifier ?? 'mouse';
+    const rect = joyBase.getBoundingClientRect();
+    joyOrigin.x = rect.left + rect.width / 2;
+    joyOrigin.y = rect.top + rect.height / 2;
+    joyBase.classList.add('active');
+    setJoystickFromPoint(t.clientX, t.clientY);
+  };
+
+  const onMove = (e) => {
+    if (joyPointerId == null) return;
+    const list = e.changedTouches || [e];
+    for (const t of list) {
+      const id = t.identifier ?? 'mouse';
+      if (id !== joyPointerId) continue;
+      e.preventDefault();
+      setJoystickFromPoint(t.clientX, t.clientY);
+      break;
+    }
+  };
+
+  const onUp = (e) => {
+    if (joyPointerId == null) return;
+    const list = e.changedTouches || [e];
+    for (const t of list) {
+      const id = t.identifier ?? 'mouse';
+      if (id !== joyPointerId) continue;
+      e.preventDefault();
+      resetJoystick();
+      break;
+    }
+  };
+
+  joyZone.addEventListener('touchstart', onDown, { passive: false });
+  joyZone.addEventListener('touchmove', onMove, { passive: false });
+  joyZone.addEventListener('touchend', onUp, { passive: false });
+  joyZone.addEventListener('touchcancel', onUp, { passive: false });
+}
+
+function bindActionPad() {
+  if (!actionPad) return;
+
+  const fire = (action) => {
+    if (!gameStarted || gameOver || !matchLive) return;
+    if (action === 'slash') doSlash();
+    else if (action === 'dash') doDash();
+    else if (action === 'skill') doSkill();
+    else if (action === 'ulti') doUlti();
+  };
+
+  actionPad.querySelectorAll('[data-action]').forEach((btn) => {
+    const action = btn.dataset.action;
+
+    const press = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      btn.classList.add('pressed');
+      fire(action);
+    };
+    const release = (e) => {
+      e.preventDefault();
+      btn.classList.remove('pressed');
+    };
+
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release, { passive: false });
+    btn.addEventListener('touchcancel', release, { passive: false });
+    // Mouse fallback for testing in desktop DevTools
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+  });
+}
+
+function bindCanvasLook() {
+  // Drag empty canvas area to orbit camera (mobile has no pointer lock)
+  canvas.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!gameStarted || gameOver) return;
+      if (camTouchId != null) return;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      // Ignore if finger started over mobile UI (those stop propagation, but be safe)
+      camTouchId = t.identifier;
+      lastCamTouchX = t.clientX;
+      lastCamTouchY = t.clientY;
+    },
+    { passive: true }
+  );
+
+  canvas.addEventListener(
+    'touchmove',
+    (e) => {
+      if (camTouchId == null || !gameStarted) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== camTouchId) continue;
+        e.preventDefault();
+        const dx = t.clientX - lastCamTouchX;
+        const dy = t.clientY - lastCamTouchY;
+        lastCamTouchX = t.clientX;
+        lastCamTouchY = t.clientY;
+        camYaw -= dx * 0.005;
+        camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.0035, 0.25, 1.1);
+        break;
+      }
+    },
+    { passive: false }
+  );
+
+  const endCam = (e) => {
+    if (camTouchId == null) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === camTouchId) {
+        camTouchId = null;
+        break;
+      }
+    }
+  };
+  canvas.addEventListener('touchend', endCam, { passive: true });
+  canvas.addEventListener('touchcancel', endCam, { passive: true });
+}
+
+if (isTouchDevice) {
+  bindJoystick();
+  bindActionPad();
+  bindCanvasLook();
+  // Reduce accidental page scroll / bounce while playing
+  document.body.style.touchAction = 'none';
+  document.documentElement.style.touchAction = 'none';
+}
 
 async function boot() {
   try {
@@ -233,6 +430,7 @@ function startMatch() {
   endScreen.classList.add('hidden');
   startScreen.classList.add('hidden');
   hud.classList.remove('hidden');
+  setMobileControlsVisible(true);
   gameStarted = true;
 
   const pIdx = window._selectedBlade ?? 0;
@@ -256,7 +454,9 @@ function startMatch() {
   if (elementLabelEl) elementLabelEl.textContent = player.preset.elementLabel;
   const summonName = SUMMON_MAP[player.preset.id]?.name || 'Ultimate';
   if (skillLabelEl) {
-    skillLabelEl.textContent = `${player.preset.skillName} (.) · Ulti: ${summonName} (/)`;
+    skillLabelEl.textContent = isTouchDevice
+      ? `${player.preset.skillName} · Ulti: ${summonName}`
+      : `${player.preset.skillName} (.) · Ulti: ${summonName} (/)`;
   }
 
   for (let i = 0; i < n; i++) {
@@ -289,7 +489,7 @@ function startMatch() {
   countdownPhase = 3;
   countdownTimer = 1;
   showCountdown(3);
-  canvas.requestPointerLock();
+  if (!isTouchDevice) canvas.requestPointerLock();
 }
 
 function showCountdown(n) {
@@ -359,6 +559,8 @@ function updateHud() {
     ultiFill.style.width = `${player.ulti * 100}%`;
     ultiFill.classList.toggle('ready', player.ultiReady);
   }
+  const ultiBtn = actionPad?.querySelector('.mc-ulti');
+  if (ultiBtn) ultiBtn.classList.toggle('ready', !!player.ultiReady);
 
   if (buffListEl) {
     buffListEl.innerHTML = player.buffs
@@ -499,6 +701,7 @@ function updateGame(dt) {
         endSub.textContent = endResult.sub;
       }
       endScreen.classList.remove('hidden');
+      setMobileControlsVisible(false);
       document.exitPointerLock?.();
     }
     return;
@@ -534,6 +737,17 @@ function updateGame(dt) {
     if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
     if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+
+    // Virtual analog (mobile) — blends with keyboard if both present
+    if (touchMove.x || touchMove.z) {
+      ix += touchMove.x;
+      iz += touchMove.z;
+      const tlen = Math.hypot(ix, iz);
+      if (tlen > 1) {
+        ix /= tlen;
+        iz /= tlen;
+      }
+    }
 
     const sin = Math.sin(camYaw);
     const cos = Math.cos(camYaw);

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Gasing Battle — Spinning Top Arena</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -62,8 +62,10 @@
           <div class="help">
             <h3>Controls</h3>
             <ul>
-              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move · <kbd>Space</kbd> Slash · <kbd>Shift</kbd> Dash</li>
-              <li><kbd>.</kbd> Skill · <kbd>/</kbd> <strong>Ulti</strong> (summon)</li>
+              <li class="help-desktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move · <kbd>Space</kbd> Slash · <kbd>Shift</kbd> Dash</li>
+              <li class="help-desktop"><kbd>.</kbd> Skill · <kbd>/</kbd> <strong>Ulti</strong> (summon)</li>
+              <li class="help-mobile">Left stick move · Right: Slash · Dash · Skill · Ulti</li>
+              <li class="help-mobile">Drag on screen to look around</li>
               <li>Pick up arena fruits · Hard hits near walls can vault you out</li>
             </ul>
           </div>
@@ -128,6 +130,33 @@
           <h1 id="end-title">Victory!</h1>
           <p id="end-sub"></p>
           <button id="btn-restart" class="btn primary">Play Again</button>
+        </div>
+      </div>
+
+      <!-- Mobile virtual controls: left stick + right action pad -->
+      <div id="mobile-controls" class="hidden" aria-hidden="true">
+        <div id="joy-zone">
+          <div id="joy-base">
+            <div id="joy-stick"></div>
+          </div>
+        </div>
+        <div id="action-pad">
+          <button type="button" class="mc-btn mc-skill" data-action="skill" aria-label="Skill">
+            <span class="mc-icon">✨</span>
+            <span class="mc-label">Skill</span>
+          </button>
+          <button type="button" class="mc-btn mc-dash" data-action="dash" aria-label="Dash">
+            <span class="mc-icon">💨</span>
+            <span class="mc-label">Dash</span>
+          </button>
+          <button type="button" class="mc-btn mc-slash" data-action="slash" aria-label="Slash">
+            <span class="mc-icon">⚔️</span>
+            <span class="mc-label">Slash</span>
+          </button>
+          <button type="button" class="mc-btn mc-ulti" data-action="ulti" aria-label="Ultimate">
+            <span class="mc-icon">⚡</span>
+            <span class="mc-label">Ulti</span>
+          </button>
         </div>
       </div>
     </div>
